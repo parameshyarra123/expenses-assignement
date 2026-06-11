@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Expense Tracker Dashboard</title>
+    <link rel="stylesheet" href="1.css">
+</head>
+<body>
+    <h1>Smart Expense Tracker Dashboard</h1>
+    <div class="summary_row">
+        <div class="card">
+            <h3>Total expense:
+                <span id="totalExpense">$0</span>
+            </h3>
+        </div>
+        <div class="card">
+            <h3>Transactions:
+                <span id="totalTransactions">$0</span>
+            </h3>
+        </div>
+        <div class="card">
+            <h3>Highest:
+                <span id="highestExpense">$0</span>
+            </h3>
+        </div>
+    </div>
+    <div class="main_layout">
+        <form id="expenseForm">
+            <h3>Add Expenses</h3>
+            <input type="text" id="titleInput" placeholder="Title">
+            <select id="categoryInput">
+                <option value="Food">Food</option>
+                <option value="Travel">Travel</option>
+                <option value="Shopping">shopping</option>
+                <option value="Bills">Bills</option>
+            </select>
+            <input type="number" id="amountInput" placeholder="Amount ">
+            <button type="submit">save Expenses</button>
+        </form>
+    </div>
+    <div class="table_wrapper">
+        <div class="filter_wrapper">
+            <label>Filter:</label>
+            <select id="categoryFilter" onchange="filterExpenses()">
+                <option value="All">ALL categories</option>
+                <option value="Food">Food</option>
+                <option value="Travel">Travel</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Bills">Bills</option>
+            </select>
+        </div>
+        <table class="dashboard_table">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>category</th>
+                    <th>Amount</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="expenseTableBody"></tbody>
+        </table>
+    </div>
+    <script>
+        let allExpenses=[];
+        let selectedCategory='All';
+        fetch("expense.json")
+        .then(function(response){
+            return response.json();
+        })
+        .then(function(data) {
+            allExpenses=data;
+            updateDashboard();
+        })
+        .catch(function(error){
+            console.log("Error:",error);
+        });
+        function updateDashboard(){
+            const tableBody=document.getElementById("expenseTableBody");
+            tableBody.innerHTML="";
+            const filteredList=allExpenses.filter(function(exp){
+                return selectedCategory==="All" || exp.category===selectedCategory;
+            });
+            filteredList.forEach(function(exp){
+                tableBody.innerHTML+=`
+                <tr>
+                    <td>${exp.title}</td>
+                    <td>${exp.category}</td>
+                    <td>${exp.amount}</td>
+                    <td><button class="delete_btn" onclick="deleteExpense(${exp.id})">Delete</button></td>
+                    </tr>`;
+            });
+            const totalSum=allExpenses.reduce(function(accumulator,currentItem){
+                return accumulator+currentItem.amount;
+            },0);
+            const highestSingleCost=allExpenses.reduce(function(max,currentItem){
+                return currentItem.amount>max?currentItem.amount:max;
+            },0);
+            document.getElementById("totalExpense").innerHTML=totalSum;
+            document.getElementById("totalTransactions").innerHTML=allExpenses.length;
+            document.getElementById("highestExpense").innerHTML=highestSingleCost;
+        }
+        function addNewExpenses(...newItemArr){
+            newItemArr.forEach(function(item){
+                allExpenses.push(item);
+
+            });
+            updateDashboard();
+        }
+        document.getElementById("expenseForm").addEventListener("submit",function(event){
+            event.preventDefault();
+            const title=document.getElementById("titleInput").value;
+            const category=document.getElementById("categoryInput").value;
+            const amount=parseInt(document.getElementById("amountInput").value);
+            const newExpenseobj={
+                id:Date.now(),
+                title:title,
+                category:category,
+                amount:amount
+            };
+            const boundSaveAction=addNewExpenses.bind(null,newExpenseobj);
+            boundSaveAction();
+            document.getElementById("expenseForm").reset();
+        });
+        function filterExpenses(){
+            selectedCategory=document.getElementById("categoryFilter").value;
+            updateDashboard();
+        }
+        function deleteExpense(tragetid){
+            allExpenses=allExpenses.filter(function(exp){
+                return exp.id!==tragetid;
+            });
+            updateDashboard();
+        }
+    </script>
+</body>
+</html>
